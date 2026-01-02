@@ -67,7 +67,7 @@ export interface RecurringInvoice {
 }
 
 export interface InvoiceSettings {
-  template: 'modern' | 'classic' | 'minimal';
+  template: 'modern' | 'classic' | 'minimal' | 'professional' | 'corporate' | 'creative';
   brandColor: string;
   font: 'inter' | 'roboto' | 'poppins';
   showTax: boolean;
