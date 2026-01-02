@@ -1,6 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard,
   FileText,
   Plus,
   Users,
@@ -18,8 +17,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 
 const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/invoices', icon: FileText, label: 'Invoices' },
+  { to: '/', icon: FileText, label: 'Invoices' },
   { to: '/create', icon: Plus, label: 'Create Invoice' },
   { to: '/recurring', icon: RefreshCw, label: 'Recurring' },
   { to: '/clients', icon: Users, label: 'Clients' },
