@@ -105,10 +105,10 @@ export default function CreateInvoice() {
   };
 
   const handleSave = (status: 'draft' | 'sent') => {
-    if (!clientDetails.name || !clientDetails.email || !clientDetails.address) {
+    if (!clientDetails.name) {
       toast({
         title: 'Missing client details',
-        description: 'Please fill in the client name, email, and address.',
+        description: 'Please fill in the client name.',
         variant: 'destructive',
       });
       return;
@@ -129,8 +129,8 @@ export default function CreateInvoice() {
       client: {
         id: selectedClientId || crypto.randomUUID(),
         name: clientDetails.name!,
-        email: clientDetails.email!,
-        address: clientDetails.address!,
+        email: clientDetails.email,
+        address: clientDetails.address,
         phone: clientDetails.phone,
       },
       issueDate,
@@ -149,7 +149,7 @@ export default function CreateInvoice() {
       title: 'Invoice created',
       description: `Invoice ${invoiceNumber} has been saved as ${status}.`,
     });
-    navigate('/invoices');
+    navigate('/');
   };
 
   return (
@@ -260,7 +260,7 @@ export default function CreateInvoice() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Email *</Label>
+                    <Label>Email</Label>
                     <Input
                       type="email"
                       value={clientDetails.email}
@@ -281,7 +281,7 @@ export default function CreateInvoice() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Address *</Label>
+                    <Label>Address</Label>
                     <Input
                       value={clientDetails.address}
                       onChange={(e) =>
