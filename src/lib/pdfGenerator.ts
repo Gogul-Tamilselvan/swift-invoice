@@ -137,13 +137,13 @@ const generateModernTemplate = (
     },
     bodyStyles: { textColor: [30, 30, 30], fontSize: 10 },
     columnStyles: {
-      0: { cellWidth: 70, halign: 'left' },
-      1: { cellWidth: 25, halign: 'right' },
-      2: { cellWidth: 40, halign: 'right' },
-      3: { cellWidth: 25, halign: 'right' },
-      4: { cellWidth: 40, halign: 'right' },
+      0: { cellWidth: 60, halign: 'left' },
+      1: { cellWidth: 20, halign: 'right' },
+      2: { cellWidth: 35, halign: 'right' },
+      3: { cellWidth: 20, halign: 'right' },
+      4: { cellWidth: 35, halign: 'right' },
     },
-    margin: { left: 10, right: 10 },
+    margin: { left: 20, right: 20 },
   });
 
   return { textColor, mutedColor };
@@ -243,7 +243,7 @@ const generateClassicTemplate = (
     },
     bodyStyles: { textColor: [0, 0, 0], fontSize: 9 },
     columnStyles: {
-      0: { cellWidth: 70, halign: 'left' },
+      0: { cellWidth: 60, halign: 'left' },
       1: { cellWidth: 20, halign: 'center' },
       2: { cellWidth: 35, halign: 'right' },
       3: { cellWidth: 20, halign: 'center' },
@@ -333,7 +333,7 @@ const generateMinimalTemplate = (
     },
     bodyStyles: { textColor: [50, 50, 50], fontSize: 9 },
     columnStyles: {
-      0: { cellWidth: 80, halign: 'left' },
+      0: { cellWidth: 60, halign: 'left' },
       1: { cellWidth: 20, halign: 'right' },
       2: { cellWidth: 35, halign: 'right' },
       3: { cellWidth: 20, halign: 'right' },
