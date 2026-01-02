@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Chrome } from 'lucide-react';
+import { Chrome } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Auth = () => {
@@ -38,11 +38,11 @@ const Auth = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md bg-card border-border">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
-            <FileText className="w-8 h-8 text-primary" />
+          <div>
+            <h1 className="text-3xl font-bold text-primary">Epinvoice</h1>
           </div>
           <div>
-            <CardTitle className="text-2xl font-bold text-foreground">Welcome to Invoice Generator</CardTitle>
+            <CardTitle className="text-xl font-semibold text-foreground">Welcome back</CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
               Sign in to create and manage your invoices from any device
             </CardDescription>
