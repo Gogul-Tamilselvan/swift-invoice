@@ -167,8 +167,8 @@ export default function RecurringInvoices() {
     });
   };
 
-  const handleGenerateNow = (id: string) => {
-    const invoice = generateFromRecurring(id);
+  const handleGenerateNow = async (id: string) => {
+    const invoice = await generateFromRecurring(id);
     if (invoice) {
       toast({ title: 'Invoice generated', description: `Created ${invoice.invoiceNumber}` });
     }

@@ -72,8 +72,8 @@ export default function InvoiceView() {
     toast({ title: 'PDF downloaded', description: `${invoice.invoiceNumber}.pdf` });
   };
 
-  const handleDuplicate = () => {
-    const newInvoice = duplicateInvoice(invoice.id);
+  const handleDuplicate = async () => {
+    const newInvoice = await duplicateInvoice(invoice.id);
     toast({ title: 'Invoice duplicated', description: `Created ${newInvoice.invoiceNumber}` });
     navigate(`/invoices/${newInvoice.id}`);
   };
