@@ -9,11 +9,14 @@ import {
   Menu,
   X,
   RefreshCw,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useInvoiceStore } from '@/store/invoiceStore';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -27,6 +30,16 @@ const navItems = [
 export function AppSidebar() {
   const location = useLocation();
   const { sidebarOpen, setSidebarOpen } = useInvoiceStore();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success('Signed out successfully');
+    } catch (error) {
+      toast.error('Failed to sign out');
+    }
+  };
 
   // Close sidebar on route change for mobile
   useEffect(() => {
@@ -110,12 +123,30 @@ export function AppSidebar() {
           </nav>
 
           {/* Footer */}
-          <div className="border-t border-border p-4">
-            <div className="rounded-lg bg-secondary/50 p-3">
-              <p className="text-xs text-muted-foreground">
-                Create professional invoices in seconds
-              </p>
-            </div>
+          <div className="border-t border-border p-4 space-y-3">
+            {user && (
+              <div className="flex items-center gap-3 rounded-lg bg-secondary/50 p-3">
+                {user.photoURL && (
+                  <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {user.displayName || user.email}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
+              onClick={handleLogout}
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </Button>
           </div>
         </div>
       </aside>
