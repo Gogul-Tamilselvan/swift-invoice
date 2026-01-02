@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { Save, Building2, Palette, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { TemplatePreview } from '@/components/settings/TemplatePreview';
 
 const currencies = [
   { value: 'USD', label: 'US Dollar ($)' },
@@ -26,11 +27,7 @@ const currencies = [
   { value: 'AUD', label: 'Australian Dollar ($)' },
 ];
 
-const templates = [
-  { value: 'modern', label: 'Modern' },
-  { value: 'classic', label: 'Classic' },
-  { value: 'minimal', label: 'Minimal' },
-];
+const templateOptions: Array<'modern' | 'classic' | 'minimal'> = ['modern', 'classic', 'minimal'];
 
 const fonts = [
   { value: 'inter', label: 'Inter' },
@@ -246,28 +243,27 @@ export default function Settings() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-6 sm:grid-cols-3">
-                <div className="space-y-2">
-                  <Label>Template</Label>
-                  <Select
-                    value={invoiceSettings.template}
-                    onValueChange={(value: 'modern' | 'classic' | 'minimal') =>
-                      setInvoiceSettings({ ...invoiceSettings, template: value })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {templates.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>
-                          {t.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            <CardContent className="space-y-6">
+              {/* Template Selection with Previews */}
+              <div className="space-y-3">
+                <Label>Select Template</Label>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {templateOptions.map((template) => (
+                    <TemplatePreview
+                      key={template}
+                      template={template}
+                      brandColor={invoiceSettings.brandColor}
+                      isSelected={invoiceSettings.template === template}
+                      onSelect={() => setInvoiceSettings({ ...invoiceSettings, template })}
+                    />
+                  ))}
                 </div>
+              </div>
+
+              <Separator />
+
+              {/* Font and Color */}
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Font</Label>
                   <Select
@@ -309,6 +305,7 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+              
               <Button onClick={handleSaveSettings} className="w-full">
                 <Save className="mr-2 h-4 w-4" />
                 Save Appearance

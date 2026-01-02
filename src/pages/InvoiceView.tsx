@@ -7,7 +7,6 @@ import { Separator } from '@/components/ui/separator';
 import {
   ArrowLeft,
   Download,
-  Printer,
   Copy,
   Pencil,
   CheckCircle,
@@ -63,10 +62,6 @@ export default function InvoiceView() {
     }).format(amount);
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const handleDownloadPDF = () => {
     downloadInvoicePDF(invoice, businessProfile, settings);
     toast({ title: 'PDF downloaded', description: `${invoice.invoiceNumber}.pdf` });
@@ -112,13 +107,10 @@ export default function InvoiceView() {
             <Button variant="outline" size="icon" onClick={handleDownloadPDF} title="Download PDF">
               <Download className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={handlePrint} title="Print">
-              <Printer className="h-4 w-4" />
-            </Button>
             <Button variant="outline" size="icon" onClick={handleDuplicate} title="Duplicate">
               <Copy className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => navigate(`/edit/${invoice.id}`)} title="Edit">
+            <Button variant="outline" size="icon" onClick={() => navigate(`/invoices/edit/${invoice.id}`)} title="Edit">
               <Pencil className="h-4 w-4" />
             </Button>
             {invoice.status !== 'paid' ? (
@@ -201,11 +193,11 @@ export default function InvoiceView() {
             <table className="w-full min-w-[400px]">
               <thead className="bg-secondary">
                 <tr>
-                  <th className="px-3 py-2 text-left text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Description</th>
-                  <th className="px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Qty</th>
-                  <th className="px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Rate</th>
-                  <th className="px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Tax</th>
-                  <th className="px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Amount</th>
+                  <th className="w-[40%] px-3 py-2 text-left text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Description</th>
+                  <th className="w-[12%] px-3 py-2 text-center text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Qty</th>
+                  <th className="w-[18%] px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Rate</th>
+                  <th className="w-[10%] px-3 py-2 text-center text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Tax</th>
+                  <th className="w-[20%] px-3 py-2 text-right text-xs font-medium sm:px-4 sm:py-3 sm:text-sm">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,10 +209,10 @@ export default function InvoiceView() {
                   const total = afterDiscount + taxAmount;
                   return (
                     <tr key={item.id} className="border-t border-border">
-                      <td className="px-3 py-2 text-sm sm:px-4 sm:py-3">{item.description}</td>
-                      <td className="px-3 py-2 text-right text-sm sm:px-4 sm:py-3">{item.quantity}</td>
+                      <td className="px-3 py-2 text-left text-sm sm:px-4 sm:py-3">{item.description}</td>
+                      <td className="px-3 py-2 text-center text-sm sm:px-4 sm:py-3">{item.quantity}</td>
                       <td className="px-3 py-2 text-right text-sm sm:px-4 sm:py-3">{formatCurrency(item.rate)}</td>
-                      <td className="px-3 py-2 text-right text-sm sm:px-4 sm:py-3">{item.taxPercent}%</td>
+                      <td className="px-3 py-2 text-center text-sm sm:px-4 sm:py-3">{item.taxPercent}%</td>
                       <td className="px-3 py-2 text-right text-sm font-medium sm:px-4 sm:py-3">{formatCurrency(total)}</td>
                     </tr>
                   );
