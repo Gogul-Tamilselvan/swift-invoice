@@ -4,27 +4,18 @@ import { Invoice, BusinessProfile, InvoiceSettings } from '@/types/invoice';
 import { calculateInvoiceTotals } from '@/store/invoiceStore';
 import { format } from 'date-fns';
 
-const getCurrencySymbol = (currency: string): string => {
-  const symbols: Record<string, string> = {
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    INR: '₹',
-    CAD: 'C$',
-    AUD: 'A$',
-    JPY: '¥',
-    CNY: '¥',
-  };
-  return symbols[currency] || currency + ' ';
+const formatNumberForPDF = (amount: number): string => {
+  const fixed = Number.isFinite(amount) ? amount : 0;
+  return fixed
+    .toFixed(2)
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 };
 
+// jsPDF default fonts don't reliably support some currency symbols (like ₹).
+// To keep PDFs readable everywhere, we use the currency code prefix (e.g., "INR 15,000.00").
 const formatCurrencyForPDF = (amount: number, currency: string): string => {
-  const symbol = getCurrencySymbol(currency);
-  const formatted = amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${symbol}${formatted}`;
+  const code = (currency || 'USD').toUpperCase();
+  return `${code} ${formatNumberForPDF(amount)}`;
 };
 
 const hexToRgb = (hex: string): [number, number, number] => {
@@ -40,6 +31,9 @@ export const generateInvoicePDF = (
   settings?: InvoiceSettings
 ): jsPDF => {
   const doc = new jsPDF();
+  doc.setFont('helvetica', 'normal');
+  doc.setCharSpace(0);
+
   const totals = calculateInvoiceTotals(invoice.lineItems);
 
   // Colors - use brand color from settings if available
@@ -142,6 +136,11 @@ export const generateInvoicePDF = (
     head: [['Description', 'Qty', 'Rate', 'Tax', 'Amount']],
     body: tableData,
     theme: 'plain',
+    styles: {
+      font: 'helvetica',
+      fontSize: 10,
+      cellPadding: 2.5,
+    },
     headStyles: {
       fillColor: [245, 245, 245],
       textColor: [100, 100, 100],
@@ -194,7 +193,7 @@ export const generateInvoicePDF = (
 
   currentY += 8;
   doc.setFontSize(14);
-  doc.setFont(undefined, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.text('Total', 140, currentY);
   doc.setTextColor(...primaryColor);
   doc.text(formatCurrencyForPDF(totals.grandTotal, invoice.currency), 190, currentY, { align: 'right' });
@@ -203,7 +202,7 @@ export const generateInvoicePDF = (
   const notesY = currentY + 20;
   if (invoice.notes) {
     doc.setFontSize(9);
-    doc.setFont(undefined, 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setTextColor(...mutedColor);
     doc.text('Notes', 20, notesY);
     doc.setFontSize(10);
