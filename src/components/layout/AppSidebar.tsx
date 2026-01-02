@@ -5,7 +5,6 @@ import {
   Plus,
   Users,
   Settings,
-  Receipt,
   Menu,
   X,
   RefreshCw,
@@ -81,12 +80,7 @@ export function AppSidebar() {
         <div className="flex h-full flex-col">
           {/* Logo */}
           <div className="flex h-16 items-center justify-between border-b border-border px-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Receipt className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-lg font-semibold text-foreground">InvoiceFlow</span>
-            </div>
+            <span className="text-xl font-bold text-primary">Epinvoice</span>
             <Button
               variant="ghost"
               size="icon"
@@ -162,12 +156,7 @@ export function MobileHeader() {
       <Button variant="ghost" size="icon" onClick={toggleSidebar}>
         <Menu className="h-5 w-5" />
       </Button>
-      <div className="ml-3 flex items-center gap-2">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
-          <Receipt className="h-3.5 w-3.5 text-primary-foreground" />
-        </div>
-        <span className="font-semibold">InvoiceFlow</span>
-      </div>
+      <span className="ml-3 text-lg font-bold text-primary">Epinvoice</span>
     </header>
   );
 }
