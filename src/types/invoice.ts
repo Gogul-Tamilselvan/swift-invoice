@@ -43,6 +43,27 @@ export interface Invoice {
   currency: string;
   createdAt: string;
   updatedAt: string;
+  recurringId?: string; // Links to recurring invoice template
+}
+
+export interface RecurringInvoice {
+  id: string;
+  name: string;
+  client: Client;
+  lineItems: LineItem[];
+  notes?: string;
+  terms?: string;
+  currency: string;
+  frequency: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+  startDate: string;
+  endDate?: string;
+  nextDueDate: string;
+  dayOfMonth?: number; // For monthly recurring
+  isActive: boolean;
+  createdAt: string;
+  invoicePrefix: string;
+  lastGeneratedDate?: string;
+  generatedCount: number;
 }
 
 export interface InvoiceSettings {
@@ -56,3 +77,4 @@ export interface InvoiceSettings {
 }
 
 export type InvoiceStatus = Invoice['status'];
+export type RecurringFrequency = RecurringInvoice['frequency'];
