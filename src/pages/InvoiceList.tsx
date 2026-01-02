@@ -141,7 +141,7 @@ export default function InvoiceList() {
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-secondary">
                       <FileText className="h-6 w-6 text-primary" />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-3">
                         <p className="font-semibold">{invoice.invoiceNumber}</p>
                         <Badge
@@ -151,7 +151,12 @@ export default function InvoiceList() {
                           {invoice.status}
                         </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground">{invoice.client.name}</p>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {invoice.client.name}
+                        {invoice.lineItems[0]?.description && (
+                          <span className="text-muted-foreground/70"> — {invoice.lineItems[0].description}</span>
+                        )}
+                      </p>
                     </div>
                   </div>
 
