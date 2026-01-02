@@ -45,7 +45,7 @@ export default function Clients() {
   const filteredClients = clients.filter(
     (client) =>
       client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      client.email.toLowerCase().includes(searchQuery.toLowerCase())
+      (client.email || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const getClientInvoiceCount = (clientId: string) => {
@@ -53,10 +53,10 @@ export default function Clients() {
   };
 
   const handleSubmit = () => {
-    if (!formData.name || !formData.email || !formData.address) {
+    if (!formData.name) {
       toast({
         title: 'Missing required fields',
-        description: 'Please fill in name, email, and address.',
+        description: 'Please fill in client name.',
         variant: 'destructive',
       });
       return;
@@ -151,7 +151,7 @@ export default function Clients() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Email *</Label>
+                    <Label>Email</Label>
                     <Input
                       type="email"
                       value={formData.email}
@@ -177,7 +177,7 @@ export default function Clients() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Address *</Label>
+                  <Label>Address</Label>
                   <Input
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -246,7 +246,7 @@ export default function Clients() {
                     </div>
                     <div>
                       <p className="font-semibold">{client.name}</p>
-                      <p className="text-sm text-muted-foreground">{client.email}</p>
+                      {client.email && <p className="text-sm text-muted-foreground">{client.email}</p>}
                     </div>
                   </div>
                   <DropdownMenu>
@@ -271,7 +271,7 @@ export default function Clients() {
                   </DropdownMenu>
                 </div>
                 <div className="space-y-2 text-sm text-muted-foreground">
-                  <p>{client.address}</p>
+                  {client.address && <p>{client.address}</p>}
                   {client.city && <p>{client.city}, {client.country}</p>}
                   {client.phone && <p>{client.phone}</p>}
                 </div>
