@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   Download,
   Printer,
-  Mail,
   Copy,
   Pencil,
   CheckCircle,
@@ -36,6 +35,7 @@ export default function InvoiceView() {
 
   const invoice = useInvoiceStore((state) => state.getInvoiceById(id!));
   const businessProfile = useInvoiceStore((state) => state.businessProfile);
+  const settings = useInvoiceStore((state) => state.settings);
   const deleteInvoice = useInvoiceStore((state) => state.deleteInvoice);
   const duplicateInvoice = useInvoiceStore((state) => state.duplicateInvoice);
   const markAsPaid = useInvoiceStore((state) => state.markAsPaid);
@@ -68,7 +68,7 @@ export default function InvoiceView() {
   };
 
   const handleDownloadPDF = () => {
-    downloadInvoicePDF(invoice, businessProfile);
+    downloadInvoicePDF(invoice, businessProfile, settings);
     toast({ title: 'PDF downloaded', description: `${invoice.invoiceNumber}.pdf` });
   };
 
@@ -82,12 +82,6 @@ export default function InvoiceView() {
     deleteInvoice(invoice.id);
     toast({ title: 'Invoice deleted' });
     navigate('/invoices');
-  };
-
-  const handleShare = () => {
-    const shareUrl = `${window.location.origin}/invoice/${invoice.id}`;
-    navigator.clipboard.writeText(shareUrl);
-    toast({ title: 'Link copied to clipboard' });
   };
 
   return (
@@ -120,9 +114,6 @@ export default function InvoiceView() {
             </Button>
             <Button variant="outline" size="icon" onClick={handlePrint} title="Print">
               <Printer className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="icon" onClick={handleShare} title="Share">
-              <Mail className="h-4 w-4" />
             </Button>
             <Button variant="outline" size="icon" onClick={handleDuplicate} title="Duplicate">
               <Copy className="h-4 w-4" />

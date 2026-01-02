@@ -246,7 +246,7 @@ export default function Settings() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <div className="grid gap-6 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label>Template</Label>
@@ -309,6 +309,10 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+              <Button onClick={handleSaveSettings} className="w-full">
+                <Save className="mr-2 h-4 w-4" />
+                Save Appearance
+              </Button>
             </CardContent>
           </Card>
         </div>
