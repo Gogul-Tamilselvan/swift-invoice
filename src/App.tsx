@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import InvoiceList from "./pages/InvoiceList";
 import CreateInvoice from "./pages/CreateInvoice";
 import InvoiceView from "./pages/InvoiceView";
+import RecurringInvoices from "./pages/RecurringInvoices";
 import Clients from "./pages/Clients";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/invoices/:id" element={<InvoiceView />} />
           <Route path="/create" element={<CreateInvoice />} />
           <Route path="/edit/:id" element={<CreateInvoice />} />
+          <Route path="/recurring" element={<RecurringInvoices />} />
           <Route path="/clients" element={<Clients />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

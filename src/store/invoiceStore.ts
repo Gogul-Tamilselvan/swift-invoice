@@ -1,12 +1,19 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Invoice, Client, BusinessProfile, InvoiceSettings, LineItem } from '@/types/invoice';
+import { Invoice, Client, BusinessProfile, InvoiceSettings, LineItem, RecurringInvoice } from '@/types/invoice';
+import { addDays, addWeeks, addMonths, addYears } from 'date-fns';
 
 interface InvoiceStore {
   invoices: Invoice[];
   clients: Client[];
+  recurringInvoices: RecurringInvoice[];
   businessProfile: BusinessProfile;
   settings: InvoiceSettings;
+  sidebarOpen: boolean;
+  
+  // Sidebar actions
+  setSidebarOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
   
   // Invoice actions
   addInvoice: (invoice: Invoice) => void;
@@ -15,6 +22,14 @@ interface InvoiceStore {
   duplicateInvoice: (id: string) => Invoice;
   markAsPaid: (id: string) => void;
   markAsUnpaid: (id: string) => void;
+  
+  // Recurring invoice actions
+  addRecurringInvoice: (recurring: RecurringInvoice) => void;
+  updateRecurringInvoice: (id: string, updates: Partial<RecurringInvoice>) => void;
+  deleteRecurringInvoice: (id: string) => void;
+  toggleRecurringActive: (id: string) => void;
+  generateFromRecurring: (recurringId: string) => Invoice | null;
+  checkAndGenerateRecurringInvoices: () => Invoice[];
   
   // Client actions
   addClient: (client: Client) => void;
@@ -29,6 +44,7 @@ interface InvoiceStore {
   getNextInvoiceNumber: () => string;
   getInvoiceById: (id: string) => Invoice | undefined;
   getClientById: (id: string) => Client | undefined;
+  getRecurringById: (id: string) => RecurringInvoice | undefined;
 }
 
 const defaultBusinessProfile: BusinessProfile = {
@@ -49,13 +65,33 @@ const defaultSettings: InvoiceSettings = {
   nextInvoiceNumber: 1001,
 };
 
+const getNextDueDate = (frequency: RecurringInvoice['frequency'], currentDate: Date): Date => {
+  switch (frequency) {
+    case 'weekly':
+      return addWeeks(currentDate, 1);
+    case 'monthly':
+      return addMonths(currentDate, 1);
+    case 'quarterly':
+      return addMonths(currentDate, 3);
+    case 'yearly':
+      return addYears(currentDate, 1);
+    default:
+      return addMonths(currentDate, 1);
+  }
+};
+
 export const useInvoiceStore = create<InvoiceStore>()(
   persist(
     (set, get) => ({
       invoices: [],
       clients: [],
+      recurringInvoices: [],
       businessProfile: defaultBusinessProfile,
       settings: defaultSettings,
+      sidebarOpen: true,
+
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
 
       addInvoice: (invoice) =>
         set((state) => ({
@@ -92,6 +128,7 @@ export const useInvoiceStore = create<InvoiceStore>()(
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           lineItems: invoice.lineItems.map((item) => ({ ...item, id: crypto.randomUUID() })),
+          recurringId: undefined,
         };
         
         get().addInvoice(newInvoice);
@@ -111,6 +148,93 @@ export const useInvoiceStore = create<InvoiceStore>()(
             inv.id === id ? { ...inv, status: 'sent', updatedAt: new Date().toISOString() } : inv
           ),
         })),
+
+      // Recurring invoice actions
+      addRecurringInvoice: (recurring) =>
+        set((state) => ({
+          recurringInvoices: [...state.recurringInvoices, recurring],
+        })),
+
+      updateRecurringInvoice: (id, updates) =>
+        set((state) => ({
+          recurringInvoices: state.recurringInvoices.map((rec) =>
+            rec.id === id ? { ...rec, ...updates } : rec
+          ),
+        })),
+
+      deleteRecurringInvoice: (id) =>
+        set((state) => ({
+          recurringInvoices: state.recurringInvoices.filter((rec) => rec.id !== id),
+        })),
+
+      toggleRecurringActive: (id) =>
+        set((state) => ({
+          recurringInvoices: state.recurringInvoices.map((rec) =>
+            rec.id === id ? { ...rec, isActive: !rec.isActive } : rec
+          ),
+        })),
+
+      generateFromRecurring: (recurringId) => {
+        const recurring = get().recurringInvoices.find((r) => r.id === recurringId);
+        if (!recurring) return null;
+
+        const invoiceNumber = get().getNextInvoiceNumber();
+        const issueDate = new Date().toISOString().split('T')[0];
+        const dueDate = addDays(new Date(), 30).toISOString().split('T')[0];
+
+        const newInvoice: Invoice = {
+          id: crypto.randomUUID(),
+          invoiceNumber,
+          client: recurring.client,
+          issueDate,
+          dueDate,
+          lineItems: recurring.lineItems.map((item) => ({ ...item, id: crypto.randomUUID() })),
+          notes: recurring.notes,
+          terms: recurring.terms,
+          status: 'sent',
+          currency: recurring.currency,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          recurringId: recurring.id,
+        };
+
+        get().addInvoice(newInvoice);
+
+        // Update recurring invoice
+        const nextDueDate = getNextDueDate(recurring.frequency, new Date(recurring.nextDueDate));
+        get().updateRecurringInvoice(recurring.id, {
+          lastGeneratedDate: new Date().toISOString(),
+          nextDueDate: nextDueDate.toISOString().split('T')[0],
+          generatedCount: recurring.generatedCount + 1,
+        });
+
+        return newInvoice;
+      },
+
+      checkAndGenerateRecurringInvoices: () => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const generatedInvoices: Invoice[] = [];
+
+        get().recurringInvoices.forEach((recurring) => {
+          if (!recurring.isActive) return;
+          
+          const nextDue = new Date(recurring.nextDueDate);
+          nextDue.setHours(0, 0, 0, 0);
+
+          if (recurring.endDate) {
+            const endDate = new Date(recurring.endDate);
+            if (today > endDate) return;
+          }
+
+          if (nextDue <= today) {
+            const invoice = get().generateFromRecurring(recurring.id);
+            if (invoice) generatedInvoices.push(invoice);
+          }
+        });
+
+        return generatedInvoices;
+      },
 
       addClient: (client) =>
         set((state) => ({
@@ -146,6 +270,7 @@ export const useInvoiceStore = create<InvoiceStore>()(
 
       getInvoiceById: (id) => get().invoices.find((inv) => inv.id === id),
       getClientById: (id) => get().clients.find((client) => client.id === id),
+      getRecurringById: (id) => get().recurringInvoices.find((rec) => rec.id === id),
     }),
     {
       name: 'invoice-storage',
