@@ -1,22 +1,51 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { Invoice, BusinessProfile } from '@/types/invoice';
+import { Invoice, BusinessProfile, InvoiceSettings } from '@/types/invoice';
 import { calculateInvoiceTotals } from '@/store/invoiceStore';
 import { format } from 'date-fns';
 
-export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessProfile): jsPDF => {
+const getCurrencySymbol = (currency: string): string => {
+  const symbols: Record<string, string> = {
+    USD: '$',
+    EUR: '€',
+    GBP: '£',
+    INR: '₹',
+    CAD: 'C$',
+    AUD: 'A$',
+    JPY: '¥',
+    CNY: '¥',
+  };
+  return symbols[currency] || currency + ' ';
+};
+
+const formatCurrencyForPDF = (amount: number, currency: string): string => {
+  const symbol = getCurrencySymbol(currency);
+  const formatted = amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${symbol}${formatted}`;
+};
+
+const hexToRgb = (hex: string): [number, number, number] => {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result
+    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
+    : [34, 197, 94]; // Default green
+};
+
+export const generateInvoicePDF = (
+  invoice: Invoice,
+  businessProfile: BusinessProfile,
+  settings?: InvoiceSettings
+): jsPDF => {
   const doc = new jsPDF();
   const totals = calculateInvoiceTotals(invoice.lineItems);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: invoice.currency,
-    }).format(amount);
-  };
-
-  // Colors
-  const primaryColor: [number, number, number] = [34, 197, 94]; // Green
+  // Colors - use brand color from settings if available
+  const primaryColor: [number, number, number] = settings?.brandColor
+    ? hexToRgb(settings.brandColor)
+    : [34, 197, 94];
   const textColor: [number, number, number] = [30, 30, 30];
   const mutedColor: [number, number, number] = [120, 120, 120];
 
@@ -27,16 +56,21 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
 
   doc.setFontSize(10);
   doc.setTextColor(...mutedColor);
-  doc.text(businessProfile.email, 20, 32);
+  let yPos = 32;
+  doc.text(businessProfile.email, 20, yPos);
+  yPos += 5;
   if (businessProfile.phone) {
-    doc.text(businessProfile.phone, 20, 37);
+    doc.text(businessProfile.phone, 20, yPos);
+    yPos += 5;
   }
-  doc.text(businessProfile.address, 20, businessProfile.phone ? 42 : 37);
+  doc.text(businessProfile.address, 20, yPos);
+  yPos += 5;
   if (businessProfile.city) {
-    doc.text(`${businessProfile.city}, ${businessProfile.country}`, 20, businessProfile.phone ? 47 : 42);
+    doc.text(`${businessProfile.city}, ${businessProfile.country}`, 20, yPos);
+    yPos += 5;
   }
   if (businessProfile.taxId) {
-    doc.text(`Tax ID: ${businessProfile.taxId}`, 20, businessProfile.phone ? 52 : 47);
+    doc.text(`Tax ID: ${businessProfile.taxId}`, 20, yPos);
   }
 
   // Invoice Title
@@ -63,14 +97,18 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
 
   doc.setFontSize(10);
   doc.setTextColor(...mutedColor);
-  doc.text(invoice.client.email, 20, 85);
+  let clientY = 85;
+  doc.text(invoice.client.email, 20, clientY);
+  clientY += 5;
   if (invoice.client.phone) {
-    doc.text(invoice.client.phone, 20, 90);
+    doc.text(invoice.client.phone, 20, clientY);
+    clientY += 5;
   }
-  doc.text(invoice.client.address, 20, invoice.client.phone ? 95 : 90);
+  doc.text(invoice.client.address, 20, clientY);
 
   // Dates
   doc.setFontSize(9);
+  doc.setTextColor(...mutedColor);
   doc.text('Issue Date', 140, 72);
   doc.setFontSize(10);
   doc.setTextColor(...textColor);
@@ -93,9 +131,9 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
     return [
       item.description,
       item.quantity.toString(),
-      formatCurrency(item.rate),
+      formatCurrencyForPDF(item.rate, invoice.currency),
       `${item.taxPercent}%`,
-      formatCurrency(total),
+      formatCurrencyForPDF(total, invoice.currency),
     ];
   });
 
@@ -116,9 +154,9 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
     },
     columnStyles: {
       0: { cellWidth: 70 },
-      1: { cellWidth: 20, halign: 'right' },
+      1: { cellWidth: 20, halign: 'center' },
       2: { cellWidth: 35, halign: 'right' },
-      3: { cellWidth: 25, halign: 'right' },
+      3: { cellWidth: 25, halign: 'center' },
       4: { cellWidth: 35, halign: 'right' },
     },
     margin: { left: 20, right: 20 },
@@ -131,33 +169,38 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
   doc.setTextColor(...mutedColor);
   doc.text('Subtotal', 140, finalY);
   doc.setTextColor(...textColor);
-  doc.text(formatCurrency(totals.subtotal), 190, finalY, { align: 'right' });
+  doc.text(formatCurrencyForPDF(totals.subtotal, invoice.currency), 190, finalY, { align: 'right' });
+
+  let currentY = finalY;
 
   if (totals.totalDiscount > 0) {
+    currentY += 6;
     doc.setTextColor(...mutedColor);
-    doc.text('Discount', 140, finalY + 6);
+    doc.text('Discount', 140, currentY);
     doc.setTextColor(220, 38, 38);
-    doc.text(`-${formatCurrency(totals.totalDiscount)}`, 190, finalY + 6, { align: 'right' });
+    doc.text(`-${formatCurrencyForPDF(totals.totalDiscount, invoice.currency)}`, 190, currentY, { align: 'right' });
   }
 
-  const taxY = totals.totalDiscount > 0 ? finalY + 12 : finalY + 6;
+  currentY += 6;
   doc.setTextColor(...mutedColor);
-  doc.text('Tax', 140, taxY);
+  doc.text('Tax', 140, currentY);
   doc.setTextColor(...textColor);
-  doc.text(formatCurrency(totals.totalTax), 190, taxY, { align: 'right' });
+  doc.text(formatCurrencyForPDF(totals.totalTax, invoice.currency), 190, currentY, { align: 'right' });
 
   // Total Line
+  currentY += 4;
   doc.setDrawColor(230, 230, 230);
-  doc.line(140, taxY + 4, 190, taxY + 4);
+  doc.line(140, currentY, 190, currentY);
 
+  currentY += 8;
   doc.setFontSize(14);
   doc.setFont(undefined, 'bold');
-  doc.text('Total', 140, taxY + 12);
+  doc.text('Total', 140, currentY);
   doc.setTextColor(...primaryColor);
-  doc.text(formatCurrency(totals.grandTotal), 190, taxY + 12, { align: 'right' });
+  doc.text(formatCurrencyForPDF(totals.grandTotal, invoice.currency), 190, currentY, { align: 'right' });
 
   // Notes & Terms
-  const notesY = taxY + 30;
+  const notesY = currentY + 20;
   if (invoice.notes) {
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
@@ -165,24 +208,29 @@ export const generateInvoicePDF = (invoice: Invoice, businessProfile: BusinessPr
     doc.text('Notes', 20, notesY);
     doc.setFontSize(10);
     doc.setTextColor(...textColor);
-    const splitNotes = doc.splitTextToSize(invoice.notes, 80);
+    const splitNotes = doc.splitTextToSize(invoice.notes, 170);
     doc.text(splitNotes, 20, notesY + 5);
   }
 
+  const termsY = notesY + (invoice.notes ? 20 : 0);
   if (invoice.terms) {
     doc.setFontSize(9);
     doc.setTextColor(...mutedColor);
-    doc.text('Terms & Conditions', 20, notesY + (invoice.notes ? 25 : 0));
+    doc.text('Terms & Conditions', 20, termsY);
     doc.setFontSize(10);
     doc.setTextColor(...textColor);
     const splitTerms = doc.splitTextToSize(invoice.terms, 170);
-    doc.text(splitTerms, 20, notesY + (invoice.notes ? 30 : 5));
+    doc.text(splitTerms, 20, termsY + 5);
   }
 
   return doc;
 };
 
-export const downloadInvoicePDF = (invoice: Invoice, businessProfile: BusinessProfile) => {
-  const doc = generateInvoicePDF(invoice, businessProfile);
+export const downloadInvoicePDF = (
+  invoice: Invoice,
+  businessProfile: BusinessProfile,
+  settings?: InvoiceSettings
+) => {
+  const doc = generateInvoicePDF(invoice, businessProfile, settings);
   doc.save(`${invoice.invoiceNumber}.pdf`);
 };
