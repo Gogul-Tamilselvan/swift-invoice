@@ -11,8 +11,6 @@ const formatNumberForPDF = (amount: number): string => {
     .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 };
 
-// jsPDF default fonts don't reliably support some currency symbols (like ₹).
-// To keep PDFs readable everywhere, we use the currency code prefix (e.g., "INR 15,000.00").
 const formatCurrencyForPDF = (amount: number, currency: string): string => {
   const code = (currency || 'USD').toUpperCase();
   return `${code} ${formatNumberForPDF(amount)}`;
@@ -22,24 +20,17 @@ const hexToRgb = (hex: string): [number, number, number] => {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
     ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-    : [34, 197, 94]; // Default green
+    : [34, 197, 94];
 };
 
-export const generateInvoicePDF = (
+// Template: Modern (default)
+const generateModernTemplate = (
+  doc: jsPDF,
   invoice: Invoice,
   businessProfile: BusinessProfile,
-  settings?: InvoiceSettings
-): jsPDF => {
-  const doc = new jsPDF();
-  doc.setFont('helvetica', 'normal');
-  doc.setCharSpace(0);
-
-  const totals = calculateInvoiceTotals(invoice.lineItems);
-
-  // Colors - use brand color from settings if available
-  const primaryColor: [number, number, number] = settings?.brandColor
-    ? hexToRgb(settings.brandColor)
-    : [34, 197, 94];
+  totals: ReturnType<typeof calculateInvoiceTotals>,
+  primaryColor: [number, number, number]
+) => {
   const textColor: [number, number, number] = [30, 30, 30];
   const mutedColor: [number, number, number] = [120, 120, 120];
 
@@ -136,11 +127,7 @@ export const generateInvoicePDF = (
     head: [['Description', 'Qty', 'Rate', 'Tax', 'Amount']],
     body: tableData,
     theme: 'plain',
-    styles: {
-      font: 'helvetica',
-      fontSize: 10,
-      cellPadding: 3,
-    },
+    styles: { font: 'helvetica', fontSize: 10, cellPadding: 3 },
     headStyles: {
       fillColor: [245, 245, 245],
       textColor: [100, 100, 100],
@@ -148,10 +135,7 @@ export const generateInvoicePDF = (
       fontSize: 9,
       halign: 'right',
     },
-    bodyStyles: {
-      textColor: [30, 30, 30],
-      fontSize: 10,
-    },
+    bodyStyles: { textColor: [30, 30, 30], fontSize: 10 },
     columnStyles: {
       0: { cellWidth: 70, halign: 'left' },
       1: { cellWidth: 25, halign: 'right' },
@@ -162,7 +146,244 @@ export const generateInvoicePDF = (
     margin: { left: 10, right: 10 },
   });
 
-  // Totals
+  return { textColor, mutedColor };
+};
+
+// Template: Classic
+const generateClassicTemplate = (
+  doc: jsPDF,
+  invoice: Invoice,
+  businessProfile: BusinessProfile,
+  totals: ReturnType<typeof calculateInvoiceTotals>,
+  primaryColor: [number, number, number]
+) => {
+  const textColor: [number, number, number] = [0, 0, 0];
+  const mutedColor: [number, number, number] = [80, 80, 80];
+
+  // Border
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.5);
+  doc.rect(15, 15, 180, 267);
+
+  // Header with background
+  doc.setFillColor(...primaryColor);
+  doc.rect(15, 15, 180, 25, 'F');
+
+  doc.setFontSize(22);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.text(businessProfile.name, 20, 30);
+
+  doc.setFontSize(18);
+  doc.text('INVOICE', 190, 30, { align: 'right' });
+
+  // Business Info
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...mutedColor);
+  let yPos = 48;
+  doc.text(businessProfile.email, 20, yPos);
+  if (businessProfile.phone) {
+    doc.text(` | ${businessProfile.phone}`, 20 + doc.getTextWidth(businessProfile.email), yPos);
+  }
+  yPos += 5;
+  doc.text(`${businessProfile.address}${businessProfile.city ? `, ${businessProfile.city}` : ''}`, 20, yPos);
+
+  // Invoice number & dates
+  doc.setFontSize(10);
+  doc.setTextColor(...textColor);
+  doc.text(`Invoice #: ${invoice.invoiceNumber}`, 140, 48);
+  doc.text(`Date: ${format(new Date(invoice.issueDate), 'MMM dd, yyyy')}`, 140, 54);
+  doc.text(`Due: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}`, 140, 60);
+
+  // Divider
+  doc.setDrawColor(200, 200, 200);
+  doc.line(20, 68, 190, 68);
+
+  // Bill To
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...textColor);
+  doc.text('Bill To:', 20, 76);
+  doc.setFont('helvetica', 'normal');
+  doc.text(invoice.client.name, 20, 82);
+  doc.setFontSize(9);
+  doc.setTextColor(...mutedColor);
+  doc.text(invoice.client.email, 20, 87);
+  doc.text(invoice.client.address, 20, 92);
+
+  // Line Items Table
+  const tableData = invoice.lineItems.map((item) => {
+    const subtotal = item.quantity * item.rate;
+    const discountAmount = subtotal * (item.discount / 100);
+    const afterDiscount = subtotal - discountAmount;
+    const taxAmount = afterDiscount * (item.taxPercent / 100);
+    const total = afterDiscount + taxAmount;
+    return [
+      item.description,
+      item.quantity.toString(),
+      formatCurrencyForPDF(item.rate, invoice.currency),
+      `${item.taxPercent}%`,
+      formatCurrencyForPDF(total, invoice.currency),
+    ];
+  });
+
+  autoTable(doc, {
+    startY: 100,
+    head: [['Description', 'Qty', 'Rate', 'Tax', 'Amount']],
+    body: tableData,
+    theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 3 },
+    headStyles: {
+      fillColor: primaryColor,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 9,
+      halign: 'center',
+    },
+    bodyStyles: { textColor: [0, 0, 0], fontSize: 9 },
+    columnStyles: {
+      0: { cellWidth: 70, halign: 'left' },
+      1: { cellWidth: 20, halign: 'center' },
+      2: { cellWidth: 35, halign: 'right' },
+      3: { cellWidth: 20, halign: 'center' },
+      4: { cellWidth: 35, halign: 'right' },
+    },
+    margin: { left: 20, right: 20 },
+  });
+
+  return { textColor, mutedColor };
+};
+
+// Template: Minimal
+const generateMinimalTemplate = (
+  doc: jsPDF,
+  invoice: Invoice,
+  businessProfile: BusinessProfile,
+  totals: ReturnType<typeof calculateInvoiceTotals>,
+  primaryColor: [number, number, number]
+) => {
+  const textColor: [number, number, number] = [50, 50, 50];
+  const mutedColor: [number, number, number] = [150, 150, 150];
+
+  // Simple header
+  doc.setFontSize(11);
+  doc.setTextColor(...mutedColor);
+  doc.text(businessProfile.name.toUpperCase(), 20, 20);
+
+  doc.setFontSize(28);
+  doc.setTextColor(...textColor);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Invoice', 20, 35);
+
+  doc.setFontSize(10);
+  doc.setTextColor(...mutedColor);
+  doc.text(invoice.invoiceNumber, 20, 42);
+
+  // Dates - right aligned
+  doc.text(`Issued: ${format(new Date(invoice.issueDate), 'MMM dd, yyyy')}`, 190, 20, { align: 'right' });
+  doc.text(`Due: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}`, 190, 26, { align: 'right' });
+
+  // From / To section
+  doc.setFontSize(8);
+  doc.setTextColor(...mutedColor);
+  doc.text('FROM', 20, 58);
+  doc.text('TO', 110, 58);
+
+  doc.setFontSize(10);
+  doc.setTextColor(...textColor);
+  doc.text(businessProfile.name, 20, 64);
+  doc.text(invoice.client.name, 110, 64);
+
+  doc.setFontSize(9);
+  doc.setTextColor(...mutedColor);
+  doc.text(businessProfile.email, 20, 70);
+  doc.text(invoice.client.email, 110, 70);
+  doc.text(businessProfile.address, 20, 76);
+  doc.text(invoice.client.address, 110, 76);
+
+  // Line Items Table
+  const tableData = invoice.lineItems.map((item) => {
+    const subtotal = item.quantity * item.rate;
+    const discountAmount = subtotal * (item.discount / 100);
+    const afterDiscount = subtotal - discountAmount;
+    const taxAmount = afterDiscount * (item.taxPercent / 100);
+    const total = afterDiscount + taxAmount;
+    return [
+      item.description,
+      item.quantity.toString(),
+      formatCurrencyForPDF(item.rate, invoice.currency),
+      `${item.taxPercent}%`,
+      formatCurrencyForPDF(total, invoice.currency),
+    ];
+  });
+
+  autoTable(doc, {
+    startY: 90,
+    head: [['Description', 'Qty', 'Rate', 'Tax', 'Amount']],
+    body: tableData,
+    theme: 'plain',
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 4 },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [150, 150, 150],
+      fontStyle: 'normal',
+      fontSize: 8,
+      halign: 'right',
+    },
+    bodyStyles: { textColor: [50, 50, 50], fontSize: 9 },
+    columnStyles: {
+      0: { cellWidth: 80, halign: 'left' },
+      1: { cellWidth: 20, halign: 'right' },
+      2: { cellWidth: 35, halign: 'right' },
+      3: { cellWidth: 20, halign: 'right' },
+      4: { cellWidth: 35, halign: 'right' },
+    },
+    margin: { left: 20, right: 20 },
+    didDrawCell: (data) => {
+      if (data.section === 'head') {
+        doc.setDrawColor(220, 220, 220);
+        doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+      }
+    },
+  });
+
+  return { textColor, mutedColor };
+};
+
+export const generateInvoicePDF = (
+  invoice: Invoice,
+  businessProfile: BusinessProfile,
+  settings?: InvoiceSettings
+): jsPDF => {
+  const doc = new jsPDF();
+  doc.setFont('helvetica', 'normal');
+  doc.setCharSpace(0);
+
+  const totals = calculateInvoiceTotals(invoice.lineItems);
+  const template = settings?.template || 'modern';
+
+  const primaryColor: [number, number, number] = settings?.brandColor
+    ? hexToRgb(settings.brandColor)
+    : [34, 197, 94];
+
+  let colors: { textColor: [number, number, number]; mutedColor: [number, number, number] };
+
+  // Generate template-specific content
+  switch (template) {
+    case 'classic':
+      colors = generateClassicTemplate(doc, invoice, businessProfile, totals, primaryColor);
+      break;
+    case 'minimal':
+      colors = generateMinimalTemplate(doc, invoice, businessProfile, totals, primaryColor);
+      break;
+    default:
+      colors = generateModernTemplate(doc, invoice, businessProfile, totals, primaryColor);
+  }
+
+  const { textColor, mutedColor } = colors;
+
+  // Totals section
   const finalY = (doc as any).lastAutoTable.finalY + 10;
 
   doc.setFontSize(10);
