@@ -27,7 +27,9 @@ const currencies = [
   { value: 'AUD', label: 'Australian Dollar ($)' },
 ];
 
-const templateOptions: Array<'modern' | 'classic' | 'minimal'> = ['modern', 'classic', 'minimal'];
+const templateOptions: Array<'modern' | 'classic' | 'minimal' | 'professional' | 'corporate' | 'creative'> = [
+  'modern', 'classic', 'minimal', 'professional', 'corporate', 'creative'
+];
 
 const fonts = [
   { value: 'inter', label: 'Inter' },
