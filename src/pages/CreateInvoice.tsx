@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useInvoiceStore, calculateInvoiceTotals } from '@/store/invoiceStore';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -30,12 +30,18 @@ const currencies = [
 
 export default function CreateInvoice() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const { toast } = useToast();
   const addInvoice = useInvoiceStore((state) => state.addInvoice);
+  const updateInvoice = useInvoiceStore((state) => state.updateInvoice);
+  const getInvoiceById = useInvoiceStore((state) => state.getInvoiceById);
   const clients = useInvoiceStore((state) => state.clients);
   const businessProfile = useInvoiceStore((state) => state.businessProfile);
   const settings = useInvoiceStore((state) => state.settings);
   const getNextInvoiceNumber = useInvoiceStore((state) => state.getNextInvoiceNumber);
+
+  const isEditing = !!id;
+  const existingInvoice = id ? getInvoiceById(id) : undefined;
 
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [clientDetails, setClientDetails] = useState<Partial<Client>>({
@@ -62,6 +68,26 @@ export default function CreateInvoice() {
   ]);
   const [notes, setNotes] = useState('');
   const [terms, setTerms] = useState('Payment is due within 30 days of the invoice date.');
+
+  // Load existing invoice data when editing
+  useEffect(() => {
+    if (isEditing && existingInvoice) {
+      setInvoiceNumber(existingInvoice.invoiceNumber);
+      setIssueDate(existingInvoice.issueDate);
+      setDueDate(existingInvoice.dueDate);
+      setCurrency(existingInvoice.currency);
+      setLineItems(existingInvoice.lineItems);
+      setNotes(existingInvoice.notes || '');
+      setTerms(existingInvoice.terms || '');
+      setSelectedClientId(existingInvoice.client.id);
+      setClientDetails({
+        name: existingInvoice.client.name,
+        email: existingInvoice.client.email,
+        address: existingInvoice.client.address,
+        phone: existingInvoice.client.phone,
+      });
+    }
+  }, [isEditing, existingInvoice]);
 
   const handleClientSelect = (clientId: string) => {
     setSelectedClientId(clientId);
@@ -104,7 +130,7 @@ export default function CreateInvoice() {
     }).format(amount);
   };
 
-  const handleSave = (status: 'draft' | 'sent') => {
+  const handleSave = async (status: 'draft' | 'sent') => {
     if (!clientDetails.name) {
       toast({
         title: 'Missing client details',
@@ -123,32 +149,59 @@ export default function CreateInvoice() {
       return;
     }
 
-    const invoice: Invoice = {
-      id: crypto.randomUUID(),
-      invoiceNumber,
-      client: {
-        id: selectedClientId || crypto.randomUUID(),
-        name: clientDetails.name!,
-        email: clientDetails.email,
-        address: clientDetails.address,
-        phone: clientDetails.phone,
-      },
-      issueDate,
-      dueDate,
-      lineItems,
-      notes,
-      terms,
-      status,
-      currency,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    if (isEditing && existingInvoice) {
+      // Update existing invoice
+      await updateInvoice(existingInvoice.id, {
+        invoiceNumber,
+        client: {
+          id: selectedClientId || existingInvoice.client.id,
+          name: clientDetails.name!,
+          email: clientDetails.email,
+          address: clientDetails.address,
+          phone: clientDetails.phone,
+        },
+        issueDate,
+        dueDate,
+        lineItems,
+        notes,
+        terms,
+        status,
+        currency,
+        updatedAt: new Date().toISOString(),
+      });
+      toast({
+        title: 'Invoice updated',
+        description: `Invoice ${invoiceNumber} has been updated.`,
+      });
+    } else {
+      // Create new invoice
+      const invoice: Invoice = {
+        id: crypto.randomUUID(),
+        invoiceNumber,
+        client: {
+          id: selectedClientId || crypto.randomUUID(),
+          name: clientDetails.name!,
+          email: clientDetails.email,
+          address: clientDetails.address,
+          phone: clientDetails.phone,
+        },
+        issueDate,
+        dueDate,
+        lineItems,
+        notes,
+        terms,
+        status,
+        currency,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
 
-    addInvoice(invoice);
-    toast({
-      title: 'Invoice created',
-      description: `Invoice ${invoiceNumber} has been saved as ${status}.`,
-    });
+      await addInvoice(invoice);
+      toast({
+        title: 'Invoice created',
+        description: `Invoice ${invoiceNumber} has been saved as ${status}.`,
+      });
+    }
     navigate('/');
   };
 
@@ -158,19 +211,21 @@ export default function CreateInvoice() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Create Invoice</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {isEditing ? 'Edit Invoice' : 'Create Invoice'}
+            </h1>
             <p className="mt-1 text-muted-foreground">
-              Fill in the details to create a new invoice
+              {isEditing ? 'Update the invoice details' : 'Fill in the details to create a new invoice'}
             </p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" onClick={() => handleSave('draft')}>
               <Save className="mr-2 h-4 w-4" />
-              Save Draft
+              {isEditing ? 'Save Changes' : 'Save Draft'}
             </Button>
             <Button onClick={() => handleSave('sent')}>
               <FileText className="mr-2 h-4 w-4" />
-              Create & Send
+              {isEditing ? 'Update & Send' : 'Create & Send'}
             </Button>
           </div>
         </div>
